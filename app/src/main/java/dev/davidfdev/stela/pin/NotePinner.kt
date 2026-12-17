@@ -35,6 +35,7 @@ class NotePinner(
     /// single-note pin — a batch never alerts, however it was invoked.
     suspend fun pinAll(notes: List<Note>, alert: Boolean = false) {
         val alertThis = alert && notes.size == 1
+        applyNotificationPreferences()
         notes.forEach { note ->
             repository.setArchived(note.id, false)
             repository.setPinned(note.id, true)
@@ -112,6 +113,7 @@ class NotePinner(
     /// re-posts the notifications of the ones that were pinned, re-applies any schedule the
     /// note carried, then reconciles once.
     suspend fun restore(notes: List<Note>) {
+        applyNotificationPreferences()
         notes.forEach { note ->
             repository.restore(note)
             if (note.isPinned) controller.pin(note)
@@ -166,14 +168,35 @@ class NotePinner(
 
     /// Re-posts a pinned note's notification so it reflects edited content. A no-op
     /// when the note is not pinned.
-    fun refresh(note: Note) {
-        if (note.isPinned) controller.refresh(note)
+    suspend fun refresh(note: Note) {
+        if (!note.isPinned) return
+        applyNotificationPreferences()
+        controller.refresh(note)
     }
 
-    /// Re-posts every pinned note's notification — used after a preference change
+    /// Re-posts one note's notification after it was cleared. A no-op when the note is gone or no
+    /// longer pinned.
+    suspend fun reassert(noteId: Long) {
+        val note = repository.getById(noteId)?.takeIf { it.isPinned } ?: return
+        applyNotificationPreferences()
+        controller.pin(note)
+    }
+
+    /// Re-posts every pinned note's notification — on service start, and after a preference change
     /// (e.g. lock-screen visibility) so it applies to already-posted notifications.
     suspend fun reassertPinned() {
+        applyNotificationPreferences()
         repository.notes.first().filter { it.isPinned }.forEach { controller.pin(it) }
+    }
+
+    /// Loads the persisted preferences into the controller. Awaited before every post: the controller
+    /// starts out with defaults, so a post from a cold process would otherwise ignore the user's choices
+    /// (showing a note on the lock screen that they asked to hide).
+    private suspend fun applyNotificationPreferences() {
+        val settings = settingsRepository.settings.first()
+        controller.hideOnLockScreen = settings.hideOnLockScreen
+        controller.swipeToRemove = settings.swipeToRemove
+        controller.removalPreference = settings.removalPreference
     }
 
     /// Starts or stops the service per the lifecycle rule. Public so a settings

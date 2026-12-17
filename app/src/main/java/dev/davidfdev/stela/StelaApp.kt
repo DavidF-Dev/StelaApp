@@ -10,8 +10,8 @@ import dev.davidfdev.stela.ui.widget.StelaWidget
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.flow.collectIndexed
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
@@ -65,21 +65,16 @@ class StelaApp : Application() {
         }
     }
 
-    /// Keeps the controller's pinned-notification settings (lock-screen visibility, swipe-to-remove,
-    /// removal preference) in sync with preferences, and re-asserts pinned notifications when any
-    /// changes so already-posted ones update (the removal preference changes their action label/intent).
-    /// The first emission only seeds the values (no re-post on every launch).
+    /// Re-asserts pinned notifications when a preference that shapes them changes (lock-screen
+    /// visibility, swipe-to-remove, removal preference), so already-posted ones update. The first
+    /// emission is the current value rather than a change, so it is skipped (no re-post on every launch).
     private fun observePinnedNotificationPreferences() {
         scope.launch {
             container.settingsRepository.settings
                 .map { Triple(it.hideOnLockScreen, it.swipeToRemove, it.removalPreference) }
                 .distinctUntilChanged()
-                .collectIndexed { index, (hide, swipe, removal) ->
-                    container.notificationController.hideOnLockScreen = hide
-                    container.notificationController.swipeToRemove = swipe
-                    container.notificationController.removalPreference = removal
-                    if (index > 0) container.notePinner.reassertPinned()
-                }
+                .drop(1)
+                .collect { container.notePinner.reassertPinned() }
         }
     }
 }

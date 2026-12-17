@@ -201,8 +201,9 @@ notification rather than three.
 
 ### Foreground-service declaration — text to submit
 
-The Console asks what the service does, why it needs to be a foreground service, and why no existing
-type fits, plus a link to a video demonstrating the feature. Recorded here so a resubmission does not
+The Console asks what the service does, why it needs to be a foreground service, what the user loses if
+it is deferred or interrupted, and why no existing type fits, plus a link to a video demonstrating the
+feature. Recorded here so a resubmission does not
 start from a blank box:
 
 > **Functionality:** Stela lets a user pin notes to the status bar as ongoing notifications. The pinned
@@ -211,21 +212,36 @@ start from a blank box:
 >
 > **Why a foreground service:** the service keeps the app's process alive so that pinned notes stay
 > posted for as long as the user wants them, are re-posted if the system or the user clears them, and so
-> the quick-add entry in the notification shade remains available. Pinning, unpinning and removing are
-> all driven from the notification itself, which requires the app to be running to respond.
+> the quick-add entry in the notification shade remains available.
+>
+> **Impact if deferred or interrupted:** the task cannot be deferred, because there is nothing to run
+> later: its whole job is to be present now. If the service is interrupted, the quick-add entry
+> disappears from the notification shade at once, so the user loses the shortcut they rely on to
+> capture a note the moment it comes to mind. Without a running service, Android and some device
+> makers' battery managers are also more likely to stop Stela entirely. A stopped app can lose its
+> posted notifications, so the user's pinned notes can vanish from the status bar. They then miss
+> exactly what they pinned in order not to forget, such as a medication time or a gate closing. Their
+> scheduled pins also fail to appear on time.
 >
 > **Why no existing type fits:** the service performs no media playback, location tracking, data sync,
 > camera or microphone capture, phone call, health tracking, remote messaging, or connected-device work.
 > It is not short-lived, so `shortService` does not apply — the user's intent is that a pinned note
-> persists indefinitely. `specialUse` is the only type describing a persistent, user-initiated,
-> user-visible utility of this kind.
+> persists indefinitely. `specialUse` is the only type describing a persistent, user-visible,
+> user-controlled utility of this kind.
 >
-> **Visibility and control:** the service is started only when the user pins a note or enables the
-> quick-add entry, and stops automatically when neither is true. It is always represented by a visible
-> notification, and the user can remove every pin at any time.
+> **Visibility and control:** the service runs only while at least one note is pinned or the quick-add
+> entry is turned on. Quick-add is on by default, so the service first starts once the user allows Stela
+> to post notifications during setup. From then on it is always represented by its own visible
+> notification: the quick-add entry itself, which the user taps to write a new note. The user can turn
+> quick-add off in Settings, unpin any note in the app, or remove it using its notification's action; once nothing is
+> pinned and quick-add is off, the service stops itself.
 
-The last paragraph is the one that matters most: "user-initiated, user-visible, user-dismissible" is the
-crux of whether `specialUse` is granted. If the submitted text ends up differing from this, update it
+The last paragraph is the one that matters most. Play's policy asks that a foreground service be
+"initiated by the user or user perceptible" and that the user can stop it. Because quick-add is on by
+default, Stela's case rests on *perceptible and stoppable*, not *user-initiated*: the text must not claim
+the service starts only on a user action. The demo video should show the same thing: the quick-add
+notification appearing after the permission grant, then turning quick-add off and unpinning the last
+note, and the notification going away. If the submitted text ends up differing from this, update it
 here rather than leaving the record stale.
 
 ## Risks

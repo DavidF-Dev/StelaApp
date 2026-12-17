@@ -4,6 +4,7 @@ import dev.davidfdev.stela.data.FakeNoteDao
 import dev.davidfdev.stela.data.NoteRepository
 import dev.davidfdev.stela.notifications.FakeNotificationController
 import dev.davidfdev.stela.settings.FakeSettingsRepository
+import dev.davidfdev.stela.settings.RemovalPreference
 import dev.davidfdev.stela.settings.Settings
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -518,5 +519,42 @@ class NotePinnerTest {
         assertTrue(f.repository.getById(id)!!.isPinned)
         // A late catch-up at boot/app-start must not buzz.
         assertTrue(f.controller.alertedPins.isEmpty())
+    }
+
+    // A cold process: the controller still holds its defaults while the stored preferences differ.
+    private suspend fun assertPreferencesAppliedBy(post: suspend Fixture.(id: Long) -> Unit) {
+        val f = Fixture()
+        val id = f.repository.create(title = "A", description = "")
+        f.repository.setPinned(id, true)
+        f.settings.setHideOnLockScreen(true)
+        f.settings.setSwipeToRemove(true)
+        f.settings.setRemovalPreference(RemovalPreference.ARCHIVE)
+
+        f.post(id)
+
+        assertEquals(1, f.controller.pinned.size + f.controller.refreshed.size)
+        assertTrue(f.controller.hideOnLockScreen)
+        assertTrue(f.controller.swipeToRemove)
+        assertEquals(RemovalPreference.ARCHIVE, f.controller.removalPreference)
+    }
+
+    @Test
+    fun everyPost_appliesStoredPreferencesFirst() = runTest {
+        assertPreferencesAppliedBy { pinner.pin(repository.getById(it)!!) }
+        assertPreferencesAppliedBy { pinner.reassert(it) }
+        assertPreferencesAppliedBy { pinner.reassertPinned() }
+        assertPreferencesAppliedBy { pinner.refresh(repository.getById(it)!!) }
+        assertPreferencesAppliedBy { pinner.restore(listOf(repository.getById(it)!!)) }
+    }
+
+    @Test
+    fun reassert_doesNothing_whenUnpinnedOrMissing() = runTest {
+        val f = Fixture()
+        val id = f.repository.create(title = "A", description = "")
+
+        f.pinner.reassert(id)
+        f.pinner.reassert(id + 1)
+
+        assertTrue(f.controller.pinned.isEmpty())
     }
 }

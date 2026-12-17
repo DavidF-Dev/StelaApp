@@ -17,7 +17,7 @@ val keystoreProperties = Properties().apply {
 
 // Single source of truth: versionName drives versionCode (major*10000 + minor*100 + patch),
 // so bumping the name is enough and the code can never be forgotten or go backwards.
-val stelaVersionName = "1.8.1"
+val stelaVersionName = "1.8.2"
 val stelaVersionCode = stelaVersionName.split(".").map(String::toInt).let { (major, minor, patch) ->
     major * 10000 + minor * 100 + patch
 }
@@ -75,6 +75,11 @@ android {
 
     buildFeatures {
         compose = true
+    }
+
+    dependenciesInfo {
+        // The dependency list AGP embeds is encrypted so that only Google can read it, and F-Droid rejects it.
+        includeInApk = false
     }
 
     sourceSets {

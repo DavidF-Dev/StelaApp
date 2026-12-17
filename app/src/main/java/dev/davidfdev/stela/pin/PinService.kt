@@ -26,27 +26,28 @@ class PinService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val container = (applicationContext as StelaApp).container
         // Enter foreground at once to meet the start deadline; swapped below if quick-add is off.
-        startInForeground(container.notificationController.buildQuickAddNotification())
+        val inForeground = startInForeground(container.notificationController.buildQuickAddNotification())
+        // A null intent is the system restarting the service, not a requested start.
+        if (intent != null) PinServiceController.onStartHandled()
 
         scope.launch {
             val quickAddEnabled = container.settingsRepository.settings.first().quickAddEnabled
-            if (!quickAddEnabled) {
+            if (inForeground && !quickAddEnabled) {
                 startInForeground(container.notificationController.buildServiceRunningNotification())
             }
 
-            container.noteRepository.notes.first()
-                .filter { it.isPinned }
-                .forEach { container.notificationController.pin(it) }
+            container.notePinner.reassertPinned()
 
-            if (!ServiceLifecycle.shouldRun(container.noteRepository.countPinned(), quickAddEnabled)) {
-                stopForeground(STOP_FOREGROUND_REMOVE)
-                stopSelf()
-            }
+            val shouldRun = ServiceLifecycle.shouldRun(container.noteRepository.countPinned(), quickAddEnabled)
+            // Stopping by id leaves the service up if a newer start is already on its way.
+            if (!inForeground || !shouldRun) stopSelf(startId)
         }
-        return START_STICKY
+        return if (inForeground) START_STICKY else START_NOT_STICKY
     }
 
-    private fun startInForeground(notification: android.app.Notification) {
+    /// Enters the foreground, or returns false if the system refuses: from API 31 that throws when the
+    /// process is in the background without an exemption, as a system-initiated restart can be.
+    private fun startInForeground(notification: android.app.Notification): Boolean = try {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             startForeground(
                 AndroidNotificationController.QUICK_ADD_NOTIFICATION_ID,
@@ -56,6 +57,9 @@ class PinService : Service() {
         } else {
             startForeground(AndroidNotificationController.QUICK_ADD_NOTIFICATION_ID, notification)
         }
+        true
+    } catch (e: IllegalStateException) {
+        false
     }
 
     override fun onDestroy() {

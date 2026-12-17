@@ -41,12 +41,7 @@ class NotificationActionReceiver : BroadcastReceiver() {
 
             ACTION_REASSERT -> {
                 val noteId = intent.noteId() ?: return
-                runAsync {
-                    // Only re-post if still pinned; an unpinned/removed note must stay gone.
-                    container.noteRepository.getById(noteId)
-                        ?.takeIf { it.isPinned }
-                        ?.let { container.notificationController.pin(it) }
-                }
+                runAsync { container.notePinner.reassert(noteId) }
             }
 
             ACTION_REASSERT_SERVICE -> runAsync {

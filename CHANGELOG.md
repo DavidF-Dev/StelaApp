@@ -5,6 +5,21 @@ All notable changes to Stela are documented here. This project adheres to
 
 ## [Unreleased]
 
+## [1.8.2] - 2026-12-18
+
+### Fixed
+- "Hide on lock screen" is now always respected. A pinned note that came back after being swiped away
+  could reappear on the lock screen if Android had closed Stela in the background. "Swipe to remove" and
+  the remove action could be ignored in the same situation.
+- Fixed a crash when a note was pinned and then immediately unpinned with the quick-add notification
+  turned off.
+- Stela no longer risks crashing if Android restarts it in the background but refuses to let it keep
+  running. Your pinned notes are re-posted either way.
+
+### Changed
+- The APK no longer contains the encrypted dependency list that Android's build tools add by default,
+  which only Google can read.
+
 ## [1.8.1] - 2026-09-18
 
 ### Fixed
