@@ -201,48 +201,56 @@ notification rather than three.
 
 ### Foreground-service declaration — text to submit
 
-The Console asks what the service does, why it needs to be a foreground service, what the user loses if
-it is deferred or interrupted, and why no existing type fits, plus a link to a video demonstrating the
-feature. Recorded here so a resubmission does not
-start from a blank box:
+The Console's form has two main free-text answers, the feature description and the impact if the
+service is deferred or interrupted, plus a use case and a link to a demo video. Recorded here so a
+resubmission does not start from a blank box:
 
-> **Functionality:** Stela lets a user pin notes to the status bar as ongoing notifications. The pinned
-> notification *is* the product — it is the note, displayed persistently at the user's explicit request,
-> and it remains until the user unpins or removes it.
+> **Feature description**
 >
-> **Why a foreground service:** the service keeps the app's process alive so that pinned notes stay
-> posted for as long as the user wants them, are re-posted if the system or the user clears them, and so
-> the quick-add entry in the notification shade remains available.
+> Stela is an offline notes app. Users pin notes to the status bar as ongoing notifications so they stay
+> in view. The foreground service shows the quick-add notification, which lets users start a new note from
+> the notification shade. It also keeps the app running, so pinned notes are not cleared when the system or
+> a battery manager stops the app in the background.
 >
-> **Impact if deferred or interrupted:** the task cannot be deferred, because there is nothing to run
-> later: its whole job is to be present now. If the service is interrupted, the quick-add entry
-> disappears from the notification shade at once, so the user loses the shortcut they rely on to
-> capture a note the moment it comes to mind. Without a running service, Android and some device
-> makers' battery managers are also more likely to stop Stela entirely. A stopped app can lose its
-> posted notifications, so the user's pinned notes can vanish from the status bar. They then miss
-> exactly what they pinned in order not to forget, such as a medication time or a gate closing. Their
-> scheduled pins also fail to appear on time.
+> The service runs only while a note is pinned or quick-add is on. Quick-add is on by default, so the
+> service starts once the user allows notifications during setup, and its notification is always visible.
+> Users can turn quick-add off in Settings and unpin their notes. When nothing is pinned and quick-add is
+> off, the service stops. It does no networking, syncing, media playback or location work.
 >
-> **Why no existing type fits:** the service performs no media playback, location tracking, data sync,
-> camera or microphone capture, phone call, health tracking, remote messaging, or connected-device work.
-> It is not short-lived, so `shortService` does not apply — the user's intent is that a pinned note
-> persists indefinitely. `specialUse` is the only type describing a persistent, user-visible,
-> user-controlled utility of this kind.
+> **Impact if deferred or interrupted**
 >
-> **Visibility and control:** the service runs only while at least one note is pinned or the quick-add
-> entry is turned on. Quick-add is on by default, so the service first starts once the user allows Stela
-> to post notifications during setup. From then on it is always represented by its own visible
-> notification: the quick-add entry itself, which the user taps to write a new note. The user can turn
-> quick-add off in Settings, unpin any note in the app, or remove it using its notification's action; once nothing is
-> pinned and quick-add is off, the service stops itself.
+> If the service stops, the quick-add notification disappears and users can no longer start a note from
+> the shade. The app is also more likely to be stopped entirely, which can clear pinned notes and delay
+> scheduled pins. People pin a note so they don't forget something, like when to take medication, so losing
+> it defeats the purpose of the app. The task can't be put off until later, because it has to be running
+> while the user wants the note in view.
+>
+> **Use case** (free-text option): Shows user-pinned notes and a quick-add entry as ongoing notifications.
 
-The last paragraph is the one that matters most. Play's policy asks that a foreground service be
-"initiated by the user or user perceptible" and that the user can stop it. Because quick-add is on by
-default, Stela's case rests on *perceptible and stoppable*, not *user-initiated*: the text must not claim
-the service starts only on a user action. The demo video should show the same thing: the quick-add
-notification appearing after the permission grant, then turning quick-add off and unpinning the last
-note, and the notification going away. If the submitted text ends up differing from this, update it
-here rather than leaving the record stale.
+Two things this text deliberately avoids. It doesn't credit the service with re-posting a cleared note,
+because that self-heal runs from the notification's delete intent with or without the service, so a
+reviewer who tested the claim would find it false. And it doesn't say the service starts only on a user
+action: quick-add is on by default, so the case rests on Play's "user perceptible" criterion and on the
+user being able to stop it.
+
+**The demo video** is one continuous run on a fresh install: allow notifications in the intro and show
+the quick-add notification in the shade; tap it, write a note and save it so it pins; tap Unpin on the
+note's notification; then turn quick-add off in Settings and show the shade empty. Unpin before turning
+quick-add off, or a "Stela is running" notification replaces quick-add and muddies the ending. Leave out
+the swipe-away self-heal, which shows the opposite of a service the user can stop. If the submitted text
+or video ends up differing from this, update it here rather than leaving the record stale.
+
+Submitted video (unlisted, 57 s, Stela 1.8.2 on the Pixel_8 emulator):
+<https://www.youtube.com/watch?v=zRuTK54d2uA>. YouTube files any vertical video under three minutes as
+a Short, so it also answers at a `/shorts/` address; give Play the `watch?v=` form, which opens the
+standard player. The source file is kept outside the repo.
+
+Two things to know if it is ever re-recorded:
+
+- Android's `screenrecord` writes frames only when the screen changes, so its MP4 has multi-second gaps
+  that make some players, VLC among them, stall. Re-encode it at a constant frame rate before uploading.
+- A tap on the quick-add notification while Stela is on screen opens the full editor rather than the
+  popup, so start that step from the home screen.
 
 ## Risks
 
