@@ -109,6 +109,8 @@ keeps the app's identity perfectly intact.
 3. Confirm the **current** Play Payments policy on donations / supporter purchases.
 4. Choose the acknowledgement UX (a cosmetic Supporter badge in About vs. nothing).
 5. Decide whether the `foss` build also gets an external-link button, or stays purchase-free.
+6. Revisit the Play account's **trader status** (see the 2026-12-18 update below) before any money
+   comes in, by purchase or donation link.
 
 ## Effort estimate
 
@@ -144,3 +146,19 @@ conclusion above stands. Four additions from revisiting it:
 keeps the first submission as boring as possible. If the gesture is wanted sooner, add the **foss
 donation link first**: an `ACTION_VIEW` intent and a Settings/About row, an afternoon's work, no new
 permissions, no fees, satisfying most of the intent.
+
+## Update — 2026-12-18: trader status
+
+The Play developer account is declared **not a trader** under the EU Digital Services Act, selected while
+setting up the production release. That rests on Stela earning nothing: it is free, with no ads, no
+in-app purchases, no paid version and no donation link.
+
+**This slice changes that.** A Supporter purchase, or even an external donation link, brings money in,
+which points towards being a trader. Revisit the declaration in Play Console before either ships, and
+take advice if unsure: Google's help page says falsely claiming not to be a trader is "strictly
+prohibited", and suggests a legal professional when in doubt. Choosing "trader" has a cost too: Google
+verifies a trader's contact details and shows them publicly to users in the EU, which for an
+individual can mean a home address. Google is moving to this model in the EU and UK in 2027, so the
+declaration matters more from then.
+
+Whether Play lets the status be changed later is not confirmed. Check before relying on it.
